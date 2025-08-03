@@ -1,0 +1,46 @@
+import asyncio
+from aiogram import Bot, Dispatcher, types
+import os
+import openai
+
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher()
+
+@dp.message(commands=["start"])
+async def start(message: types.Message):
+    await message.answer("👋 Привет! Я бот для изучения английского. Напиши /lesson или /check.")
+
+@dp.message(commands=["lesson"])
+async def lesson(message: types.Message):
+    await message.answer("📘 Урок 1:\nСлово: 'to go' — идти\nПример: I go to school every day.")
+
+@dp.message(commands=["check"])
+async def check_intro(message: types.Message):
+    await message.answer("✍️ Отправь мне предложение, и я проверю его через ChatGPT.")
+
+@dp.message()
+async def check_text(message: types.Message):
+    user_input = message.text
+    openai.api_key = OPENAI_API_KEY
+    prompt = f"Проверь это предложение на грамматические ошибки и объясни их: '{user_input}'"
+
+    try:
+        response = openai.ChatCompletion.create(
+            model="gpt-4",
+            messages=[
+                {"role": "user", "content": prompt}
+            ]
+        )
+        reply = response.choices[0].message.content
+        await message.answer(reply)
+    except Exception as e:
+        await message.answer("Произошла ошибка при обращении к ChatGPT 😔")
+
+async def main():
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
